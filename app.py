@@ -84,7 +84,32 @@ def cargar_datos(ruta):
     return pm25
 
 
-pm25 = cargar_datos(RUTA_DATOS)
+try:
+    pm25 = cargar_datos(RUTA_DATOS)
+except FileNotFoundError:
+    st.error(f"No se encontró el archivo de datos '{RUTA_DATOS}'. Debe estar en la misma carpeta que app.py.")
+    st.stop()
+
+
+@st.cache_data
+def resumen_hallazgos(datos):
+    """Cálculos fijos de la sección Hallazgos (todos los datos): se hacen una sola vez."""
+    anual = datos.groupby("Año")["Promedio"].mean()
+    años_est = datos.groupby("Estación")["Año"].nunique()
+    continuas = años_est[años_est >= 12].index
+    anual_cont = datos[datos["Estación"].isin(continuas)].groupby("Año")["Promedio"].mean()
+    sobre = (datos[datos["Promedio"] > LIMITE]["Nombre del Departamento"]
+             .value_counts().head(8).sort_values())
+    return anual, anual_cont, sobre
+
+
+FILTROS_INICIALES = {"f_deptos": [], "f_tipo": "Todas", "f_repr": 0}
+
+
+def restablecer_filtros():
+    for clave, valor in FILTROS_INICIALES.items():
+        st.session_state[clave] = valor
+    st.session_state["f_anios"] = (int(pm25["Año"].min()), int(pm25["Año"].max()))
 
 # ---------------------------------------------------------------------------
 # Sidebar – Filtros
@@ -100,23 +125,28 @@ with st.sidebar:
         default=[],
         placeholder="Todos los departamentos",
         help="Deje vacío para ver todo el país.",
+        key="f_deptos",
     )
 
     tipo = st.selectbox(
         "Tipo de estación",
         options=["Todas", "Fija", "Indicativa"],
         help="Fija: mide todo el año en el mismo lugar. Indicativa: campañas temporales más cortas.",
+        key="f_tipo",
     )
 
     anio_min, anio_max = int(pm25["Año"].min()), int(pm25["Año"].max())
-    anios = st.slider("Periodo (años)", anio_min, anio_max, (anio_min, anio_max))
+    anios = st.slider("Periodo (años)", anio_min, anio_max, (anio_min, anio_max), key="f_anios")
 
     repr_min = st.slider(
         "Representatividad mínima del año medido (%)",
         0, 100, 0, step=5,
         help="Porcentaje del año en que la estación tuvo datos. "
              "75 % es el criterio usual para considerar válido un promedio anual.",
+        key="f_repr",
     )
+
+    st.button("↺ Restablecer filtros", on_click=restablecer_filtros, width="stretch")
 
     st.divider()
     st.caption(
@@ -144,6 +174,8 @@ st.markdown(
     "Se analizan los promedios anuales de **PM2.5**, las partículas más finas y dañinas "
     "para la salud, frente al límite legal de **25 µg/m³** (Resolución 2254 de 2017)."
 )
+st.caption("¿Qué es µg/m³? Microgramos por metro cúbico: cuántas partículas (medidas por su peso) "
+           "hay en un metro cúbico de aire. Mientras más alto el número, más contaminado está el aire.")
 
 if dff.empty:
     st.warning("No hay registros con esta combinación de filtros. Amplíe la selección en la barra lateral.")
@@ -392,10 +424,7 @@ with tab_hall:
 
     g1, g2 = st.columns(2)
     with g1:
-        anual = pm25.groupby("Año")["Promedio"].mean()
-        años_est = pm25.groupby("Estación")["Año"].nunique()
-        continuas = años_est[años_est >= 12].index
-        anual_cont = pm25[pm25["Estación"].isin(continuas)].groupby("Año")["Promedio"].mean()
+        anual, anual_cont, sobre = resumen_hallazgos(pm25)
         fig, ax = plt.subplots(figsize=(7, 4.5))
         ax.plot(anual.index, anual.values, marker="o", label="Todas las estaciones")
         ax.plot(anual_cont.index, anual_cont.values, marker="s",
@@ -410,8 +439,6 @@ with tab_hall:
         st.pyplot(fig)
         plt.close(fig)
     with g2:
-        sobre = (pm25[pm25["Promedio"] > LIMITE]["Nombre del Departamento"]
-                 .value_counts().head(8).sort_values())
         fig, ax = plt.subplots(figsize=(7, 4.5))
         colores_barras = ["#E53935" if d in ("ANTIOQUIA", "BOGOTA, D.C.") else "#9E9E9E" for d in sobre.index]
         sobre.plot(kind="barh", color=colores_barras, ax=ax)
