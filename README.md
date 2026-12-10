@@ -1,6 +1,6 @@
 # 🌫️ Calidad del aire en Colombia: PM2.5 (2011–2025). Dashboard interactivo
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](PEGAR_AQUI_URL_STREAMLIT)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://tarea4-dashboard-w3uwnjfaizgx9fau3q8xq2.streamlit.app/)
 
 ## Descripción del proyecto
 
@@ -18,7 +18,7 @@ Antes del análisis los datos se limpiaron: se leyeron los miles escritos con co
 
 ## Dashboard publicado
 
-👉 **[Abrir el dashboard](PEGAR_AQUI_URL_STREAMLIT)**
+👉 **[Abrir el dashboard](https://tarea4-dashboard-w3uwnjfaizgx9fau3q8xq2.streamlit.app/)**
 
 ## Contenido del dashboard
 
@@ -43,8 +43,8 @@ Antes del análisis los datos se limpiaron: se leyeron los miles escritos con co
 1. Instalar Python 3.10 o superior.
 2. Clonar el repositorio:
    ```bash
-   git clone PEGAR_AQUI_URL_GITHUB
-   cd NOMBRE_DEL_REPOSITORIO
+   git clone https://github.com/Ivansosax/Tarea4-dashboard.git
+   cd Tarea4-dashboard
    ```
 3. (Opcional) Crear y activar un entorno virtual:
    ```bash
